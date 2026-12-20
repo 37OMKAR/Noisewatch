@@ -29,6 +29,8 @@
     btnGoLive: document.getElementById('btnGoLive'),
     goLiveBtnLabel: document.getElementById('goLiveBtnLabel'),
     btnBroadcastMode: document.getElementById('btnBroadcastMode'),
+    btnToggleCamFit: document.getElementById('btnToggleCamFit'),
+    camFitBtnLabel: document.getElementById('camFitBtnLabel'),
     btnToggleOrientation: document.getElementById('btnToggleOrientation'),
     orientationBtnLabel: document.getElementById('orientationBtnLabel'),
     btnSwitchCam: document.getElementById('btnSwitchCam'),
@@ -121,6 +123,9 @@
     customLimit: 60,
     timeOverride: 'auto', // 'auto' | 'day' | 'night'
     orientationMode: 'auto', // 'auto' | 'landscape' | 'portrait'
+    camFitMode: 'contain', // 'contain' (full-frame, no zoom) | 'cover' (fill)
+    camZoom: 1.0,
+    hwZoomSupported: false,
     calibrationOffset: 0,
     autoRecordEnabled: false,
 
@@ -369,13 +374,12 @@
       state.mediaStream.getTracks().forEach((t) => t.stop());
     }
 
-    const { width: idealW, height: idealH } = getTargetDimensions();
-
     const constraints = {
       video: {
         facingMode: { ideal: facingMode },
-        width: { ideal: idealW },
-        height: { ideal: idealH },
+        // Always request natural uncropped camera aspect so Android never digitally crops/zooms in portrait
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
       },
       audio: {
         echoCancellation: false,
@@ -386,6 +390,21 @@
 
     const stream = await navigator.mediaDevices.getUserMedia(constraints);
     state.mediaStream = stream;
+
+    // Reset hardware/digital zoom to widest view (1x / min) if supported
+    const videoTrack = stream.getVideoTracks()[0];
+    state.hwZoomSupported = false;
+    if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+      try {
+        const caps = videoTrack.getCapabilities();
+        if (caps && caps.zoom && typeof caps.zoom.min === 'number') {
+          state.hwZoomSupported = true;
+          await videoTrack.applyConstraints({ advanced: [{ zoom: Math.max(caps.zoom.min, Math.min(caps.zoom.max || 3, state.camZoom)) }] });
+        }
+      } catch {
+        state.hwZoomSupported = false;
+      }
+    }
 
     // Video element
     els.cameraVideo.srcObject = stream;
@@ -860,7 +879,53 @@
       sy = (vh - sh) / 2;
     }
 
+    // Apply digital zoom crop if hardware zoom is not active
+    const z = !state.hwZoomSupported ? Math.max(1, state.camZoom || 1) : 1;
+    if (z > 1.01) {
+      const zw = sw / z;
+      const zh = sh / z;
+      sx += (sw - zw) / 2;
+      sy += (sh - zh) / 2;
+      sw = zw;
+      sh = zh;
+    }
+
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+    return true;
+  }
+
+  function drawVideoContain(video, cw, ch) {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) return false;
+
+    ctx.fillStyle = '#05070b';
+    ctx.fillRect(0, 0, cw, ch);
+
+    const videoRatio = vw / vh;
+    const canvasRatio = cw / ch;
+    let dw = cw, dh = ch, dx = 0, dy = 0;
+
+    if (videoRatio > canvasRatio) {
+      dw = cw;
+      dh = cw / videoRatio;
+      dy = (ch - dh) / 2;
+    } else {
+      dh = ch;
+      dw = ch * videoRatio;
+      dx = (cw - dw) / 2;
+    }
+
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    const z = !state.hwZoomSupported ? Math.max(1, state.camZoom || 1) : 1;
+    if (z > 1.01) {
+      sw = vw / z;
+      sh = vh / z;
+      sx = (vw - sw) / 2;
+      sy = (vh - sh) / 2;
+    }
+
+    ctx.drawImage(video, sx, sy, sw, sh, dx, dy, dw, dh);
     return true;
   }
 
@@ -1408,7 +1473,9 @@
     // 1. Background video or standby slate
     let drewVideo = false;
     if (state.videoReady && els.cameraVideo.readyState >= 2) {
-      drewVideo = drawVideoCover(els.cameraVideo, cw, ch);
+      drewVideo = state.camFitMode === 'contain'
+        ? drawVideoContain(els.cameraVideo, cw, ch)
+        : drawVideoCover(els.cameraVideo, cw, ch);
     }
     if (!drewVideo) {
       drawStandbyBackground(cw, ch, scale);
@@ -2332,6 +2399,81 @@
     }
   }
 
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const res = String(reader.result || '');
+        const comma = res.indexOf(',');
+        resolve(comma >= 0 ? res.slice(comma + 1) : res);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  let snackbarTimer = null;
+  function showSnackbar(message, durationMs = 3500) {
+    const el = document.getElementById('m3Snackbar');
+    if (!el) return;
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(snackbarTimer);
+    snackbarTimer = setTimeout(() => {
+      el.hidden = true;
+    }, durationMs);
+  }
+
+  async function saveOrDownloadBlob(blob, filename) {
+    const cap = window.Capacitor;
+    const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+
+    if (isNative && cap.Plugins && cap.Plugins.Filesystem) {
+      try {
+        showSnackbar(`Preparing ${filename}...`, 6000);
+        const base64 = await blobToBase64(blob);
+        const written = await cap.Plugins.Filesystem.writeFile({
+          path: filename,
+          data: base64,
+          directory: 'CACHE',
+        });
+        if (cap.Plugins.Share) {
+          await cap.Plugins.Share.share({
+            title: filename,
+            files: [written.uri],
+            dialogTitle: 'Save or Share Evidence',
+          });
+          showSnackbar(`Ready — saved/shared ${filename}`);
+        } else {
+          showSnackbar(`Saved ${filename} to app cache`);
+        }
+        return;
+      } catch (err) {
+        console.warn('Capacitor save/share failed:', err);
+        showSnackbar(`Save failed: ${err && err.message ? err.message : 'Unable to write file'}`, 5000);
+        // Fall through to Web Share / anchor fallback
+      }
+    }
+
+    if (navigator.share && navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: filename, files: [file] });
+          showSnackbar(`Shared ${filename}`);
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, filename);
+    showSnackbar(`Downloading ${filename}`);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
   function triggerDownload(url, filename) {
     const a = document.createElement('a');
     a.href = url;
@@ -2484,6 +2626,11 @@
 
   els.resSelect.addEventListener('change', applyCanvasResolution);
 
+  els.btnToggleCamFit.addEventListener('click', () => {
+    state.camFitMode = state.camFitMode === 'contain' ? 'cover' : 'contain';
+    els.camFitBtnLabel.textContent = state.camFitMode === 'contain' ? 'Cam: Fit' : 'Cam: Fill';
+  });
+
   els.btnToggleOrientation.addEventListener('click', () => {
     if (state.isRecording) return;
     const current = getEffectiveOrientation();
@@ -2518,16 +2665,14 @@
   });
 
   els.btnDownloadVideo.addEventListener('click', () => {
-    if (!state.lastExport) return;
-    triggerDownload(state.lastExport.videoUrl, `${state.lastExport.fileStem}.${state.lastExport.ext}`);
+    if (!state.lastExport || !state.lastExport.videoBlob) return;
+    saveOrDownloadBlob(state.lastExport.videoBlob, `${state.lastExport.fileStem}.${state.lastExport.ext}`);
   });
 
   els.btnDownloadReport.addEventListener('click', () => {
     if (!state.lastExport) return;
     const blob = new Blob([state.lastExport.reportText], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    triggerDownload(url, `${state.lastExport.fileStem}_Report.txt`);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveOrDownloadBlob(blob, `${state.lastExport.fileStem}_Report.txt`);
   });
 
   els.btnDismissExport.addEventListener('click', () => {
@@ -2535,12 +2680,127 @@
     els.exportPreview.pause();
   });
 
+  // ---- Lock-Screen / Background Recovery (prevents WebView freeze on unlock) ----
+  let resumeInFlight = false;
+  async function handleAppResume() {
+    if (document.visibilityState === 'hidden' || resumeInFlight) return;
+    resumeInFlight = true;
+    try {
+      state.lastSampleTime = performance.now();
+
+      if (state.audioContext && state.audioContext.state === 'suspended') {
+        await state.audioContext.resume().catch(() => {});
+      }
+
+      if (state.mediaStream) {
+        const tracks = state.mediaStream.getTracks();
+        const anyEnded = tracks.length === 0 || tracks.some((t) => t.readyState === 'ended');
+        if (anyEnded && state.videoReady) {
+          await startMediaStream(state.facingMode).catch(() => {});
+        } else if (els.cameraVideo.paused) {
+          await els.cameraVideo.play().catch(() => {});
+        }
+      }
+    } finally {
+      resumeInFlight = false;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      handleAppResume();
+    }
+  });
+  window.addEventListener('focus', handleAppResume);
+  window.addEventListener('pageshow', handleAppResume);
+
   // Update day/night indicator every 15 seconds in case time crosses 6 AM / 10 PM
   setInterval(syncLimitUI, 15_000);
 
+  // ---- Camera Zoom (Hardware if supported, else smooth digital crop) ----
+  const camZoomSlider = document.getElementById('camZoomSlider');
+  const camZoomValue = document.getElementById('camZoomValue');
+  const btnZoomReset = document.getElementById('btnZoomReset');
+
+  async function applyCameraZoom(zoomVal) {
+    const clamped = Math.max(1.0, Math.min(3.0, Number(zoomVal) || 1.0));
+    state.camZoom = clamped;
+    if (camZoomSlider) camZoomSlider.value = clamped.toFixed(1);
+    if (camZoomValue) camZoomValue.textContent = `${clamped.toFixed(1)}×`;
+
+    const videoTrack = state.mediaStream && state.mediaStream.getVideoTracks()[0];
+    if (videoTrack && state.hwZoomSupported && typeof videoTrack.getCapabilities === 'function') {
+      try {
+        const caps = videoTrack.getCapabilities();
+        if (caps && caps.zoom) {
+          const hw = Math.max(caps.zoom.min, Math.min(caps.zoom.max, clamped));
+          await videoTrack.applyConstraints({ advanced: [{ zoom: hw }] });
+        }
+      } catch {
+        state.hwZoomSupported = false;
+      }
+    }
+  }
+
+  if (camZoomSlider) {
+    camZoomSlider.addEventListener('input', (e) => applyCameraZoom(e.target.value));
+  }
+  if (btnZoomReset) {
+    btnZoomReset.addEventListener('click', () => applyCameraZoom(1.0));
+  }
+
+  // ---- Material You Dynamic Color Theme ----
+  const THEME_STORAGE_KEY = 'noisewatch_theme';
+  function applyDynamicTheme(themeName) {
+    const valid = ['blue', 'green', 'amber', 'coral', 'violet'];
+    const name = valid.includes(themeName) ? themeName : 'blue';
+    if (name === 'blue') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', name);
+    }
+    document.querySelectorAll('.swatch-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.theme === name);
+    });
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, name);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  document.querySelectorAll('.swatch-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyDynamicTheme(btn.dataset.theme));
+  });
+
+  // ---- Material Design 3 Mobile Tabs ----
+  function setActiveM3Tab(tabName) {
+    const tabBtns = document.querySelectorAll('.m3-tab');
+    const panels = document.querySelectorAll('.sidebar-column [data-tab-panel]');
+    tabBtns.forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.tab === tabName);
+    });
+    panels.forEach((p) => {
+      p.classList.toggle('is-tab-visible', p.dataset.tabPanel === tabName);
+    });
+    if (tabName === 'map' && state.mapInstance) {
+      setTimeout(() => state.mapInstance.invalidateSize(), 120);
+    }
+  }
+
+  document.querySelectorAll('.m3-tab').forEach((btn) => {
+    btn.addEventListener('click', () => setActiveM3Tab(btn.dataset.tab));
+  });
+
   // ---- Init ----
+  try {
+    applyDynamicTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'blue');
+  } catch {
+    applyDynamicTheme('blue');
+  }
   syncLimitUI();
   syncGoogleKeyUI();
+  setActiveM3Tab('zones');
   applyCanvasResolution();
   initMapPicker();
   connectRelay();

@@ -17,3 +17,5 @@ android/local.properties
 *.jks
 *.aab
 *.apk
+.vscode/
+android/.idea/

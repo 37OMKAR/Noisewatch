@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400..700&display=swap"
     rel="stylesheet"
   />
   <link
@@ -104,6 +104,9 @@
             <button type="button" class="btn btn-secondary btn-sm" id="btnBroadcastMode" title="Full-screen clean canvas feed for OBS Browser Source">
               Clean Feed
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleCamFit" title="Switch between Full Frame (Fit, no zoom) and Fill">
+              <span id="camFitBtnLabel">Cam: Fit</span>
+            </button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnToggleOrientation" title="Switch between Landscape (16:9) and Vertical (9:16) frame">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="4" y="6" width="16" height="12" rx="2"/>
@@ -119,6 +122,14 @@
                 <polyline points="23 17 20 14 17 17"/>
               </svg>
             </button>
+          </div>
+
+          <!-- Compact M3 Camera Zoom & Fit Bar -->
+          <div class="cam-control-row">
+            <span class="cam-ctrl-label">Zoom</span>
+            <input type="range" id="camZoomSlider" min="1" max="3" step="0.1" value="1" class="range-input cam-zoom-slider" aria-label="Camera zoom" />
+            <span class="mono value-chip" id="camZoomValue">1.0×</span>
+            <button type="button" class="btn btn-secondary btn-xs" id="btnZoomReset">1×</button>
           </div>
 
           <label class="toggle-chip" for="toggleAutoRecord" title="Automatically begin recording when noise exceeds the limit for more than 3 seconds">
@@ -190,8 +201,16 @@
 
       <!-- Right / Control Sidebar -->
       <aside class="sidebar-column">
+        <!-- Material Design 3 Mobile Navigation Tabs -->
+        <nav class="m3-tabs" aria-label="Control sections" id="m3Tabs">
+          <button type="button" class="m3-tab is-active" data-tab="zones">Zones</button>
+          <button type="button" class="m3-tab" data-tab="map">Map</button>
+          <button type="button" class="m3-tab" data-tab="live">Live</button>
+          <button type="button" class="m3-tab" data-tab="log">Log</button>
+        </nav>
+
         <!-- Zone & Limit Settings -->
-        <section class="panel">
+        <section class="panel" data-tab-panel="zones">
           <div class="panel-header">
             <h2>Zone &amp; Legal Limit</h2>
             <span class="badge-subtle" id="activeLimitBadge">55 dB</span>
@@ -230,7 +249,7 @@
         </section>
 
         <!-- Calibration & Resolution -->
-        <section class="panel">
+        <section class="panel" data-tab-panel="zones">
           <div class="panel-header">
             <h2>Calibration &amp; Video</h2>
             <button type="button" class="btn btn-ghost btn-xs" id="btnResetCal">Reset</button>
@@ -265,10 +284,21 @@
               <option value="1080">Full HD 1080p (1920 × 1080)</option>
             </select>
           </div>
+
+          <div class="field">
+            <span class="field-label">Material You Dynamic Theme</span>
+            <div class="theme-swatches" id="themeSwatches" role="radiogroup" aria-label="App color theme">
+              <button type="button" class="swatch-btn is-active" data-theme="blue" title="Google Blue (Baseline)" style="--sw:#a8c7fa"></button>
+              <button type="button" class="swatch-btn" data-theme="green" title="Community Emerald" style="--sw:#6dd58c"></button>
+              <button type="button" class="swatch-btn" data-theme="amber" title="Solar Amber" style="--sw:#fdd663"></button>
+              <button type="button" class="swatch-btn" data-theme="coral" title="Signal Coral" style="--sw:#ffb4a8"></button>
+              <button type="button" class="swatch-btn" data-theme="violet" title="Studio Violet" style="--sw:#d0bcff"></button>
+            </div>
+          </div>
         </section>
 
         <!-- Interactive Map & Location Card -->
-        <section class="panel" id="locationPanel">
+        <section class="panel" id="locationPanel" data-tab-panel="map">
           <div class="panel-header">
             <h2>Map &amp; Location</h2>
             <button type="button" class="btn btn-ghost btn-xs" id="btnRefreshGps" title="Optional: jump map to your current GPS location">Use My GPS</button>
@@ -358,7 +388,7 @@
         </section>
 
         <!-- Go Live — Community Multistream -->
-        <section class="panel live-panel" id="livePanel">
+        <section class="panel live-panel" id="livePanel" data-tab-panel="live">
           <div class="panel-header">
             <h2>Go Live (Multistream)</h2>
             <div class="log-header-actions">
@@ -453,7 +483,7 @@
         </section>
 
         <!-- Violation Log -->
-        <section class="panel log-panel">
+        <section class="panel log-panel" data-tab-panel="log">
           <div class="panel-header">
             <h2>Violation Log</h2>
             <div class="log-header-actions">
@@ -480,6 +510,9 @@
       </span>
     </footer>
   </div>
+
+  <!-- Material Design 3 Snackbar Toast -->
+  <div class="m3-snackbar" id="m3Snackbar" role="status" aria-live="polite" hidden></div>
 
   <!-- Hidden video source element drawn onto canvas -->
   <video id="cameraVideo" autoplay muted playsinline hidden></video>
