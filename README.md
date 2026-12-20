@@ -15,6 +15,22 @@
 
 ---
 
+## Introduction & The Problem We Are Solving
+
+Noise pollution is one of the most common yet hardest-to-prove civic issues in dense urban neighbourhoods — late-night loudspeakers, unpermitted construction, heavy honking, and generator noise near homes, hospitals, and schools.
+
+When residents try to report violations to local authorities, housing societies, or police, they usually run into **three gaps**:
+
+1. **Ordinary phone videos lack proof.** A clip recorded on a normal camera app doesn't show the **decibel level**, **legal limit**, **exact time**, or **location** on the frame itself.
+2. **Standalone sound meter apps lack context.** A screenshot of a dB number doesn't prove *what* made the noise, *where* it came from, or *how long* it exceeded the legal threshold.
+3. **Manual documentation is messy.** Trying to record video, check a separate dB app, note the time, and look up CPCB day/night limits at 11:30 PM is frustrating and error-prone.
+
+**NoiseWatch Evidence Recorder solves this in one screen.** It combines live camera video, real-time approximate decibel monitoring, a rolling 30-second graph, CPCB/Mumbai day & night legal limits, a burned-in mini-map location window, and automatic violation alerts directly onto every recorded frame — plus a downloadable `.txt` incident report and optional live multistreaming for community awareness.
+
+> **Community Purpose:** NoiseWatch is a free, open, privacy-first community utility built to help residents document ambient noise issues clearly, responsibly, and without accounts, ads, or backend tracking.
+
+---
+
 ## Screenshots
 
 ### Desktop — Material Design 3 Expressive UI
