@@ -1,0 +1,9 @@
+@echo off
+title NoiseWatch Evidence Recorder - Server & Live Relay
+echo Starting NoiseWatch web server on http://127.0.0.1:8765 ...
+start "NoiseWatch Web" cmd /k "cd /d %~dp0 && python -m http.server 8765 --bind 127.0.0.1"
+echo Starting NoiseWatch Go Live Relay on ws://127.0.0.1:8766 ...
+start "NoiseWatch Relay" cmd /k "cd /d %~dp0 && python stream_relay.py"
+echo Opening browser...
+timeout /t 2 >nul
+start http://127.0.0.1:8765
