@@ -3,6 +3,7 @@ __pycache__/
 *.pyo
 *.webm
 *.mp4
+!docs/demo/*.mp4
 *.log
 .env
 .DS_Store
