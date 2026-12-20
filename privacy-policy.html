@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — NoiseWatch Evidence Recorder</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 32px 20px 64px;
+      background: #080c12;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      line-height: 1.65;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #121a27;
+      border: 1px solid #223044;
+      border-radius: 14px;
+      padding: 28px 26px;
+    }
+    h1 { margin-top: 0; font-size: 1.6rem; color: #f8fafc; }
+    h2 { font-size: 1.1rem; color: #7dd3fc; margin-top: 26px; }
+    p, li { font-size: 0.95rem; color: #cbd5e1; }
+    a { color: #38bdf8; }
+    .meta { color: #94a3b8; font-size: 0.85rem; margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy — NoiseWatch Evidence Recorder</h1>
+    <p class="meta">Last updated: December 20, 2026</p>
+
+    <p>
+      <strong>NoiseWatch Evidence Recorder</strong> is a community utility designed to help residents monitor indicative ambient noise levels and record timestamped video evidence directly on their own devices. We do not operate a backend server that collects, stores, or sells your personal data.
+    </p>
+
+    <h2>1. Permissions We Request &amp; Why</h2>
+    <ul>
+      <li><strong>Camera:</strong> Used solely to display the live video preview and record video files with burned-in decibel, date/time, and map overlays. Recordings stay on your device unless you choose to save or share them.</li>
+      <li><strong>Microphone:</strong> Used solely to measure real-time approximate RMS decibel levels using the Web Audio API and to include audio in your recordings. Audio is never uploaded to our servers.</li>
+      <li><strong>Location (Optional):</strong> Only accessed if you tap <em>Use My GPS</em> to center the map on your current location. You can also search or manually pin any location on the map without granting location permission.</li>
+      <li><strong>Internet Access:</strong> Used to load map tiles (OpenStreetMap / Esri) and perform address search or reverse geocoding (Photon / OpenStreetMap Nominatim, or Google Geocoding API if you optionally provide your own key).</li>
+    </ul>
+
+    <h2>2. Data Storage</h2>
+    <ul>
+      <li><strong>Recorded videos &amp; incident reports (.txt):</strong> Generated and saved locally on your device only.</li>
+      <li><strong>Optional Google Maps API key:</strong> Stored exclusively inside your device's local browser storage (<code>localStorage</code>) and sent only to Google's Geocoding API when you trigger a lookup.</li>
+      <li><strong>Live streaming keys (optional Go Live feature):</strong> Held in temporary memory during your session only. They are never saved to disk or written to logs.</li>
+    </ul>
+
+    <h2>3. Third-Party Services</h2>
+    <p>Depending on the features you use, the app may send map coordinates or search queries directly from your device to:</p>
+    <ul>
+      <li>OpenStreetMap Tile Servers (<code>tile.openstreetmap.org</code>) &amp; Esri World Street Map fallback</li>
+      <li>Photon Geocoder (<code>photon.komoot.io</code>) &amp; OpenStreetMap Nominatim</li>
+      <li>Google Maps Geocoding API (only if you enter your own API key)</li>
+      <li>RTMP/RTMPS destinations you explicitly configure (e.g., YouTube Live, Instagram Live, X Live, Facebook Live)</li>
+    </ul>
+
+    <h2>4. Indicative Reading Disclaimer</h2>
+    <p>
+      Smartphone and computer microphones provide indicative decibel readings only due to hardware variance and uncalibrated gain curves. Official enforcement under CPCB / Noise Pollution (Regulation and Control) Rules requires calibrated Class-1 sound level meters.
+    </p>
+
+    <h2>5. Contact</h2>
+    <p>
+      For questions or feedback regarding this app, please open an issue on the GitHub repository:
+      <a href="https://github.com/37OMKAR/Noisewatch">https://github.com/37OMKAR/Noisewatch</a>.
+    </p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NoiseWatch</string>
+    <string name="title_activity_main">NoiseWatch</string>
+    <string name="package_name">com.noisewatch.recorder</string>
+    <string name="custom_url_scheme">com.noisewatch.recorder</string>
+</resources>

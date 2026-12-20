@@ -108,6 +108,28 @@ Restart `stream_relay.py` — the **Go Live (Multistream)** badge will switch to
 
 ---
 
+## Android App (Capacitor / Google Play Store)
+
+This repository includes a ready-to-open **Capacitor Android** project (`com.noisewatch.recorder`) with Camera, Microphone, and optional Location permissions preconfigured in `android/app/src/main/AndroidManifest.xml`.
+
+```powershell
+# 1. Install dependencies (one time)
+npm install
+
+# 2. Whenever you edit index.html / styles.css / app.js, sync to Android
+npm run cap:sync
+
+# 3. Open the project in Android Studio
+npm run android:open
+```
+
+To build a release bundle for the Google Play Store:
+1. In **Android Studio**, open **Build → Generate Signed Bundle / APK → Android App Bundle (`.aab`)**.
+2. Create and safely back up your release keystore.
+3. Upload the `.aab` to [Google Play Console](https://play.google.com/console) along with your hosted [`privacy-policy.html`](privacy-policy.html) URL.
+
+---
+
 ## Project Structure
 
 ```text
@@ -115,6 +137,11 @@ Restart `stream_relay.py` — the **Go Live (Multistream)** badge will switch to
 ├── index.html              # Single-page UI layout and controls
 ├── styles.css              # High-contrast dark-mode responsive stylesheet
 ├── app.js                  # Audio RMS meter, map picker, canvas HUD, recorder & relay client
+├── privacy-policy.html     # Play Store-ready privacy policy page
+├── package.json            # Capacitor dependencies & npm scripts
+├── capacitor.config.json   # Capacitor app ID, name, and HTTPS WebView config
+├── scripts/copy-web.mjs    # Copies frontend assets into www/ for Capacitor sync
+├── android/                # Native Android Studio project (Capacitor)
 ├── stream_relay.py         # Local WebSocket -> FFmpeg -> RTMP/RTMPS multistream relay
 ├── start_live_server.bat   # One-click Windows launcher for web server + relay
 └── docs/
