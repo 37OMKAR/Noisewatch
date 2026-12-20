@@ -36,10 +36,16 @@ When residents try to report violations to local authorities, housing societies,
 Recorded directly using **NoiseWatch Evidence Recorder** with the burned-in date/time, mini-map, live dB meter, violation alert, and 30-second sound graph:
 
 <p align="center">
-  <video src="https://raw.githubusercontent.com/37OMKAR/Noisewatch/main/docs/demo/noisewatch-demo.mp4" controls muted loop playsinline width="100%"></video>
+  <a href="https://github.com/37OMKAR/Noisewatch/blob/main/docs/demo/noisewatch-demo.mp4">
+    <img src="docs/screenshots/landscape-overlay.png" alt="Watch NoiseWatch Demo Video" width="100%" />
+  </a>
 </p>
 
-> If your Markdown viewer doesn't play inline video, **[watch / download the demo MP4 here](docs/demo/noisewatch-demo.mp4)** (14.1 MB).
+<p align="center">
+  <a href="https://github.com/37OMKAR/Noisewatch/blob/main/docs/demo/noisewatch-demo.mp4">
+    <strong>▶ Watch / Download Demo Video (MP4 — 14.1 MB)</strong>
+  </a>
+</p>
 
 ---
 
